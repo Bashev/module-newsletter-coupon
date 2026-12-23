@@ -17,6 +17,7 @@ use Magento\Store\Model\StoreManagerInterface;
 use Magento\Framework\Translate\Inline\StateInterface;
 use MageOS\NewsletterCoupon\Api\SubscriberInformationRepositoryInterface;
 use Magento\SalesRule\Api\CouponRepositoryInterface;
+use Magento\Framework\Stdlib\DateTime\TimezoneInterface;
 use MageOS\NewsletterCoupon\Model\SubscriberInformation;
 
 class UpdateNewsletterEmailSending
@@ -60,6 +61,11 @@ class UpdateNewsletterEmailSending
     protected $couponRepository;
 
     /**
+     * @var TimezoneInterface
+     */
+    protected $timezone;
+
+    /**
      * UpdateNewsletterEmailSending constructor.
      * @param ConfigurationHelper $configurationHelper
      * @param ScopeConfigInterface $scopeConfig
@@ -68,6 +74,7 @@ class UpdateNewsletterEmailSending
      * @param StateInterface $inlineTranslation
      * @param SubscriberInformationRepositoryInterface $subscriberInformationRepository
      * @param CouponRepositoryInterface $couponRepository
+     * @param TimezoneInterface $timezone
      */
     public function __construct(
         ConfigurationHelper $configurationHelper,
@@ -76,7 +83,8 @@ class UpdateNewsletterEmailSending
         StoreManagerInterface $storeManager,
         StateInterface $inlineTranslation,
         SubscriberInformationRepositoryInterface $subscriberInformationRepository,
-        CouponRepositoryInterface $couponRepository
+        CouponRepositoryInterface $couponRepository,
+        TimezoneInterface $timezone
     )
     {
         $this->configurationHelper = $configurationHelper;
@@ -86,6 +94,7 @@ class UpdateNewsletterEmailSending
         $this->inlineTranslation = $inlineTranslation;
         $this->subscriberInformationRepository = $subscriberInformationRepository;
         $this->couponRepository = $couponRepository;
+        $this->timezone = $timezone;
     }
 
     /**
@@ -142,7 +151,8 @@ class UpdateNewsletterEmailSending
                 $creationDate = \DateTime::createFromFormat(DateTime::DATETIME_PHP_FORMAT, $subscriberInformation->getCreatedAt());
                 $expirationDelay = date_interval_create_from_date_string($this->configurationHelper->getDelayExpression());
                 $creationDate->add($expirationDelay);
-                $expirationDate = $creationDate->format(DateTime::DATETIME_PHP_FORMAT);
+                // A date in the format of the store locale instead of "Y-m-d H:i:s".
+                $expirationDate = $this->timezone->formatDate($creationDate, \IntlDateFormatter::MEDIUM);
 
                 $this->inlineTranslation->suspend();
 
